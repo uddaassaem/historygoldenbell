@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>도전! 역사 골든벨</title>
-<meta name="claude:search" content="초등 5학년 2학기 한국사 100문제를 푸는 4지선다 골든벨 연습 게임입니다. 랜덤 학습, 시대별 학습, 오답 복습을 고를 수 있고 콤보와 2배 점수 문제가 있습니다. 한지와 단청 느낌의 화면입니다.">
+<meta name="claude:search" content="초등 5학년 2학기 한국사 100문제를 푸는 4지선다 골든벨 연습 게임입니다. 쉬움·보통·어려움 난이도의 랜덤 학습, 시대별 학습, 오답 복습을 고를 수 있고 빠를수록 높은 점수와 콤보, 2배 점수 문제가 있습니다. 한지와 단청 느낌의 화면입니다.">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;--bg:#f1e4c6;--card:#fbf4e0;--ink:#2f2115;--line:#b89b6a;--red:#9e2b20;--green:#1f6b5c;--ok:#bfdfb8;--no:#efbcae;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -237,18 +237,259 @@ const EX=`선사 시대는 문자로 기록을 남기기 전의 시대예요.
 5·10 총선거로 첫 국회의원을 뽑았어요.
 이승만은 대한민국의 초대 대통령이에요.
 6·25 전쟁은 1950년 북한의 남침으로 시작됐어요.`.split('\n');
-// 보기는 다른 문제의 정답 중 같은 종류에서 뽑음
-const TYPES=['13 14 15 17 18 20 28 32 33 34 37 38 41 49 57 61 70 71 72 76 83 84 88 99 49','2 4 5 7 8 43 46 54 55 56 68','10 26 27 44 45 47 53 67 77','19 21 39 40 45 51 64 67','11 22 29 31 42 48 58 62 66 82 86 90 95 80','6 16 23 24 35 59 65 69 78 81 87 93','25 50 60 63 79 85 89 91 92 98 100','73 74 75 43 5'].map(t=>t.split(' ').map(Number));
-const OWN=[1,3,9,12,30,36,52,96,97];
-function choices(q){
-const ans=i=>Q[i-1].c[0];
+// ---- 보기 만들기: 주제(topic)를 항상 맞추고, 시대(era)·세부 분류(sub)로 난이도를 조절 ----
+// 형식: 주제글자+시대번호 세부분류 (P인물 R유물 S유적 L도시 G지형 K나라 N단체 W사건 C제도 Z사상 F문화 Y날짜)
+// 시대: 0선사·고조선 1삼국·남북국 2고려 3조선 전기 4조선 후기·대한제국 5일제·현대
+const TAGS=`-
+R0 tool
+-
+R0 tool
+R0 pot
+-
+R0 tool
+R0 tool
+-
+S0 tomb
+K0 state
+-
+P1 founder
+P1 founder
+P1 founder
+C1 law
+P1 king
+P1 king
+L1 capital
+P1 king
+G1 river
+K1 state
+Z1 religion
+W1 alliance
+W1 war
+S1 tower
+S1 temple
+P1 founder
+-
+-
+N2 class
+P2 founder
+P2 founder
+P2 founder
+C2 law
+-
+P2 hero
+P2 hero
+L2 port
+L2 island
+P2 hero
+N2 army
+F2 tech
+R2 book
+-
+R2 print
+R2 book
+N2 class
+P3 founder
+W2 coup
+L3 capital
+-
+R3 book
+R3 sci
+R3 sci
+R3 sci
+P3 sci
+N3 org
+Z3 thought
+W3 war
+P3 hero
+N3 army
+W3 war
+S3 fort
+C4 policy
+N4 org
+S4 fort
+R4 money
+Z4 thought
+P4 silhak
+P4 silhak
+P4 artist
+F4 perf
+F4 perf
+F4 paint
+P4 politic
+-
+W4 treaty
+W4 event
+K4 state
+W4 treaty
+N4 envoy
+P4 uibyeong
+P5 indep
+W4 event
+N5 org
+C5 policy
+P5 indep
+W5 movement
+N5 org
+W5 battle
+W5 battle
+C5 policy
+-
+N5 org
+Y5 date
+G5 line
+-
+P5 politic
+W5 war`.split('\n');
+const EXTRA=`단군왕검|P0 founder
+김수로|P1 founder
+선덕 여왕|P1 king
+을지문덕|P1 hero
+연개소문|P1 hero
+계백|P1 hero
+김유신|P1 hero
+세종대왕|P3 king
+허준|P3 sci
+권율|P3 hero
+곽재우|P3 hero
+신사임당|P3 artist
+박지원|P4 silhak
+신윤복|P4 artist
+정선|P4 artist
+고종|P4 politic
+명성황후|P4 politic
+안중근|P5 indep
+안창호|P5 indep
+김구|P5 indep
+유관순|P5 indep
+윤봉길|P5 indep
+이봉창|P5 indep
+김좌진|P5 indep
+홍범도|P5 indep
+주먹도끼|R0 tool
+비파형 동검|R0 tool
+가락바퀴|R0 tool
+민무늬 토기|R0 pot
+금관|R1 relic
+금동 대향로|R1 relic
+천마도|R1 relic
+광개토대왕릉비|R1 stone
+진흥왕 순수비|R1 stone
+고려청자|R2 pot
+삼국사기|R2 book
+삼국유사|R2 book
+목판 인쇄술|R2 print
+훈민정음|R3 book
+동의보감|R3 book
+조선왕조실록|R3 book
+혼천의|R3 sci
+백자|R3 pot
+거중기|R4 tool
+대동여지도|R4 map
+독립신문|R4 book
+태극기|R5 relic
+독립선언서|R5 book
+우리말 큰사전|R5 book
+암사동 유적|S0 site
+무령왕릉|S1 tomb
+천마총|S1 tomb
+첨성대|S1 tower
+미륵사지 석탑|S1 tower
+정림사지 오층 석탑|S1 tower
+불국사|S1 temple
+경복궁|S3 palace
+종묘|S3 shrine
+창덕궁|S3 palace
+행주산성|S3 fort
+진주성|S3 fort
+독립문|S4 gate
+서대문 형무소|S5 site
+탑골 공원|S5 site
+국내성|L1 capital
+한성|L1 capital
+사비|L1 capital
+경주|L1 capital
+개경|L2 capital
+제주도|L2 island
+제물포|L4 port
+낙동강 유역|G1 river
+대동강 유역|G1 river
+압록강|G1 river
+두만강|G5 river
+휴전선|G5 line
+고구려|K1 state
+백제|K1 state
+신라|K1 state
+발해|K1 state
+고려|K2 state
+조선|K3 state
+대한민국|K5 state
+양반|N3 class
+관군|N3 army
+광복군|N5 army
+성균관|N3 org
+독립협회|N4 org
+통감부|N4 org
+동양척식주식회사|N5 org
+한인애국단|N5 org
+살수 대첩|W1 war
+안시성 싸움|W1 war
+황산벌 전투|W1 war
+한산도 대첩|W3 battle
+행주 대첩|W3 battle
+병인양요|W4 war
+신미양요|W4 war
+갑신정변|W4 event
+을미사변|W4 event
+6·10 만세 운동|W5 movement
+광주 학생 항일 운동|W5 movement
+물산 장려 운동|W5 movement
+골품제|C1 law
+8조법|C0 law
+과거제|C2 policy
+경국대전|C3 law
+도교|Z1 religion
+천주교|Z4 religion
+동학|Z4 thought
+진경산수화|F4 paint
+고구려 고분 벽화|F1 paint
+1919년 3월 1일|Y5 date
+1948년 8월 15일|Y5 date
+1950년 6월 25일|Y5 date
+1910년 8월 29일|Y4 date
+1876년|Y4 date
+1592년|Y3 date
+1392년 7월|Y3 date
+성리학|Z3 thought`.split('\n').map(l=>{const [text,t]=l.split('|');return{text,t:t[0],e:+t[1],s:t.slice(3)}});
+const ITEMS=[...Q.map((q,i)=>TAGS[i]==='-'?null:{text:q.c[0],t:TAGS[i][0],e:+TAGS[i][1],s:TAGS[i].slice(3)}).filter(Boolean),...EXTRA];
+// 보기가 특수해서 직접 만든 보기를 그대로 쓰는 문제
+const OWN=[1,3,6,9,12,29,30,36,43,45,52,77,98];
+// 정답과 헷갈릴 수 있어(사실상 정답이 될 수 있어) 보기에서 뺄 항목
+const BLOCK={2:['주먹도끼'],4:['반달 돌칼','가락바퀴'],7:['비파형 동검'],8:['간석기'],18:['장수왕'],23:['유교(성리학)'],60:['한산도 대첩','행주 대첩'],69:['유교(성리학)'],85:['한일 병합 조약'],91:['청산리 대첩'],92:['봉오동 전투']};
+const FIX={29:['해동성국','동방예의지국','군자국','천자국'],36:['연등회, 팔관회','단오, 추석','설날, 정월 대보름','한식, 동지'],45:['합천 해인사 장경판전','경주 불국사','경주 석굴암','서울 경복궁'],98:['5·10 총선거','지방 자치 선거','대통령 선거','국민 투표']};
+const OWN43=['상감 기법','음각 기법','양각 기법','청화 기법'];
+const PAIRS=[['세종대왕, 이순신','주몽, 광개토대왕','왕건, 강감찬'],['안중근, 유관순','김좌진, 홍범도','이회영, 김구'],['안중근, 윤봉길','이봉창, 김구','안창호, 유관순']];
+// tier 0 쉬움: 같은 주제, 시대가 다른 보기 / 1 보통: 같은 주제·같은 시대 / 2 어려움: 같은 시대·같은 세부 분류
+function choices(q,tier){
+if(q.id===43)return OWN43;
+if(FIX[q.id])return FIX[q.id];
 if(OWN.includes(q.id))return q.c;
-if(q.id===94){const n=mix([13,28,37,41,61,71,83,84,88]).map(ans);return[q.c[0],n[0]+', '+n[1],n[2]+', '+n[3],n[4]+', '+n[5]]}
-const t=TYPES.find(t=>t.includes(q.id));
-let pool=t.filter(i=>i!==q.id&&!(q.id===91&&i===92)&&!(q.id===92&&i===91)).map(ans);
-return[q.c[0],...mix([...new Set(pool)].filter(v=>v!==q.c[0])).slice(0,3)];
+if(q.id===94)return[q.c[0],...PAIRS[tier]];
+const t=TAGS[q.id-1],me={t:t[0],e:+t[1],s:t.slice(3)},ban=BLOCK[q.id]||[],used=new Set([q.c[0]]),eras=[],out=[];
+const pool=ITEMS.filter(x=>x.t===me.t&&!ban.includes(x.text)&&!q.q.includes(x.text));
+while(out.length<3){
+let best=null,bs=-99;
+for(const x of pool){if(used.has(x.text))continue;
+const d=Math.abs(x.e-me.e),m=x.s===me.s;
+let sc=tier===0?Math.min(d,3)*3+(m?0:1)-(eras.includes(x.e)?5:0)
+:tier===1?(d===0?5:d===1?2:0)+(m?0:1)
+:(m?4:0)+(d===0?5:d===1?1:0);
+sc+=Math.random()*.9;if(sc>bs){bs=sc;best=x}}
+if(!best)break;used.add(best.text);eras.push(best.e);out.push(best.text)}
+return out.length===3?[q.c[0],...out]:q.c;
 }
 const ERA=[['선사·고조선',1,12],['삼국·통일신라·발해',13,30],['후삼국·고려',31,48],['조선',49,75],['근현대',76,100]];
+const TIER=[['쉬움','시대가 다른 보기'],['보통','같은 시대의 보기'],['어려움','같은 시대의 비슷한 보기']];
+// DOM
 const $=s=>document.querySelector(s),app=$('#app');
 let store={notes:[],best:{}};
 try{Object.assign(store,JSON.parse(localStorage.getItem('gb'))||{})}catch(e){}
@@ -258,26 +499,33 @@ const order=a=>mix(a).sort((x,y)=>x.lv-y.lv);
 function btn(text,fn,cls='',box=app){const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;box.append(b);return b}
 let S,timer,ac;
 function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
-// 똑(높은 음)·딱(낮은 음), 마지막 5초는 더 크게
 function tock(sec,urgent){if(store.mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=(sec%2?900:650)*(urgent?1.5:1);g.gain.setValueAtTime(urgent?.5:.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.09)}
-function home(tab=0){
+function home(tab=0,pick=-1){
 clearInterval(timer);
 app.innerHTML='<h1>도전! 역사 골든벨</h1><div class="tabs"></div><div class="card" id="info"></div>';
 const notes=store.notes.length;
 ['랜덤 학습하기','시대별 학습하기',`오답 복습하기 (${notes})`].forEach((t,i)=>{const b=btn(t,()=>home(i),i===tab?'on':'',$('.tabs'));b.disabled=i===2&&!notes});
 const info=$('#info');
-if(tab===0){info.textContent='쉬운 문제부터 차례로! 오답 10번이면 처음부터 다시 도전해요.';
-[20,50,100].forEach(n=>btn(`${n}문제 도전`,()=>{const k=n===100?11:n/10;start(()=>order([...mix(Q.filter(q=>q.g)).slice(0,k),...mix(Q.filter(q=>!q.g)).slice(0,n-k)]),'r'+n,true)},'go'))}
-else if(tab===1){info.textContent='틀려도 끝까지 풀 수 있는 연습 모드예요.';
-ERA.forEach(([name,a,b],i)=>btn(`${name} (${b-a+1}문제)`,()=>start(()=>order(Q.slice(a-1,b)),'e'+i),'go'))}
-else{info.textContent='틀렸던 문제만 다시 풀어요. 맞히면 오답 목록에서 빠져요.';
-btn('복습 시작',()=>start(()=>order(Q.filter(q=>store.notes.includes(q.id))),'note'),'go')}
+const tiers=txt=>{info.textContent=txt;TIER.forEach(([n],i)=>btn(n,()=>{store.tier=i;save();home(tab,i)},'go'))};
+if(tab===0){
+if(pick<0)tiers('난이도를 골라요! 어려울수록 보기가 더 헷갈려요.');
+else{info.textContent=`${TIER[pick][0]} 난이도 · 몇 문제에 도전할까요? 오답이 10번이면 처음부터 다시!`;
+[30,50,70].forEach(n=>btn(`${n}문제 도전`,()=>{const k=Math.round(n/10);start(()=>order([...mix(Q.filter(q=>q.g)).slice(0,k),...mix(Q.filter(q=>!q.g)).slice(0,n-k)]),'r'+pick+'_'+n,true,pick)},'go'));
+btn('← 난이도 다시 고르기',()=>home(0))}}
+else if(tab===1){
+if(pick<0)tiers('난이도를 골라요! 틀려도 끝까지 풀 수 있는 연습 모드예요.');
+else{info.textContent=`${TIER[pick][0]} 난이도 · 시대를 골라요.`;
+ERA.forEach(([name,a,b],i)=>btn(`${name} (${b-a+1}문제)`,()=>start(()=>order(Q.slice(a-1,b)),'e'+i+'_'+pick,false,pick),'go'));
+btn('← 난이도 다시 고르기',()=>home(1))}}
+else{info.textContent=`틀렸던 문제만 다시 풀어요. 맞히면 오답 목록에서 빠져요. (${TIER[store.tier??1][0]} 난이도)`;
+btn('복습 시작',()=>start(()=>order(Q.filter(q=>store.notes.includes(q.id))),'note',false,store.tier??1),'go')}
 }
-function start(make,key,limit){wake();S={make,key,limit,list:make(),n:0,score:0,wrong:0,right:0,combo:0,max:0};show()}
+function start(make,key,limit,tier){wake();S={make,key,limit,tier,list:make(),n:0,score:0,wrong:0,right:0,combo:0,max:0,frac:1,ans:false};show()}
 function show(){
 clearInterval(timer);
-const q=S.list[S.n],T=(q.lv===1?15:q.lv===2?20:25)*1000;
-app.innerHTML=`<div class="top"></div><div class="hud"><span>${S.n+1} / ${S.list.length}</span><span>⭐ ${S.score}점</span><span>❌ ${S.wrong}${S.limit?' / 10':''}</span></div><div class="bar"><i></i></div><p id="s"></p><div class="msg" id="c">${S.combo>1?'🔥 '+S.combo+' 콤보 중!':''}</div><div class="card${q.g?' gold':''}">${q.g?'<p class="msg">🔔 골든벨 문제 · 점수 2배</p>':''}<h2></h2></div><div id="a"></div><div id="next"></div>`;
+const q=S.list[S.n],T=(q.lv===1?15:q.lv===2?20:25)*1000,LOCK=700;
+S.ans=false;
+app.innerHTML=`<div class="top"></div><div class="hud"><span>${S.n+1} / ${S.list.length}</span><span>⭐ ${S.score}점</span><span>❌ ${S.wrong}${S.limit?' / 10':''}</span></div><div class="bar"><i></i></div><p id="s"></p><div class="msg" id="c"></div><div class="card${q.g?' gold':''}">${q.g?'<p class="msg">🔔 골든벨 문제 · 점수 2배</p>':''}<h2></h2></div><div id="a"></div><div id="next"></div>`;
 $('h2').textContent=q.q;
 let ms=0,prev=Date.now(),paused=false,shown=0;
 const snd=btn('',()=>{store.mute=!store.mute;save();wake();label()},'',$('.top'));
@@ -285,23 +533,24 @@ const label=()=>{snd.textContent=store.mute?'🔇 음소거':'🔊 소리';snd.s
 const layer=(cls,text)=>{const o=document.createElement('div');o.className='over '+cls;o.innerHTML='<div class="card"><p></p></div>';o.querySelector('p').textContent=text;app.append(o);return o};
 btn('⏸ 중지',()=>{paused=true;const o=layer('','잠시 멈췄어요.'),box=o.firstChild;
 btn('계속하기',()=>{o.remove();paused=false},'go',box);btn('처음으로 돌아가기',()=>home(),'',box)},'',$('.top'));
-mix(choices(q)).forEach(v=>{const b=btn(v,()=>{if(ms>=2000)return answer(b,v);
-if($('.over'))return;const o=layer('dim','찍기 방지를 위해 2초 후에 답을 누를 수 있습니다');btn('확인',()=>o.remove(),'go',o.firstChild)},'',$('#a'))});
+mix(choices(q,S.tier)).forEach(v=>{const b=btn(v,()=>{if(ms>=LOCK){tick();return answer(b,v)}
+if($('.over'))return;const o=layer('dim','찍기 방지를 위해 0.7초 후에 답을 누를 수 있습니다');setTimeout(()=>o.remove(),1500);btn('확인',()=>o.remove(),'go',o.firstChild)},'',$('#a'))});
 const tick=()=>{const now=Date.now();if(!paused)ms+=now-prev;prev=now;
-const left=Math.max(0,T+2000-Math.max(ms,2000));$('.bar i').style.width=left/T*100+'%';
-$('#s').textContent=ms<2000?'📜 문제를 먼저 읽어요…':'⏳ '+Math.ceil(left/1000)+'초';
-const sec=Math.ceil(left/1000);if(ms>=2000&&!paused&&left&&sec!==shown){shown=sec;tock(sec,sec<=5)}
+const left=Math.max(0,T+LOCK-Math.max(ms,LOCK));S.frac=left/T;$('.bar i').style.width=S.frac*100+'%';
+$('#s').textContent=ms<LOCK?'📜 문제를 읽어요…':'⏳ '+Math.ceil(left/1000)+'초';
+const sec=Math.ceil(left/1000);if(ms>=LOCK&&!paused&&left&&sec!==shown){shown=sec;tock(sec,sec<=5)}
 if(!left)answer(null)};
 timer=setInterval(tick,100);tick();
 }
 function answer(el,v){
+if(S.ans)return;S.ans=true;
 clearInterval(timer);
-const q=S.list[S.n],good=v===q.c[0];
 document.querySelectorAll('.over').forEach(o=>o.remove());
+const q=S.list[S.n],good=v===q.c[0];
 [...$('#a').children].forEach(b=>{b.disabled=true;if(b.textContent===q.c[0]){b.className='ok';b.textContent='✔ '+b.textContent}});
 if(good){S.combo++;S.right++;S.max=Math.max(S.max,S.combo);
-const bonus=Math.min(S.combo-1,5)*20,pt=(100+bonus)*(q.g?2:1);S.score+=pt;
-$('#c').textContent=`정답! +${pt}점`+(S.combo>1?` · 🔥 ${S.combo} 콤보`:'');
+const speed=Math.round(100*S.frac),bonus=Math.min(S.combo-1,5)*20,pt=(100+speed+bonus)*(q.g?2:1);S.score+=pt;
+$('#c').textContent='정답! 🎉';
 if(S.key==='note')store.notes=store.notes.filter(i=>i!==q.id);
 }else{S.wrong++;S.combo=0;if(el){el.className='no';el.textContent='✘ '+el.textContent}
 $('#c').textContent=(el?'괜찮아요! ':'⏰ 시간 초과! ')+'💡 '+EX[q.id-1];
@@ -314,8 +563,8 @@ btn(last?'결과 보기':'다음 문제 ▶',()=>{if(last)finish();else{S.n++;sh
 function finish(){
 const over=S.limit&&S.wrong>=10,old=store.best[S.key]||0,record=S.key!=='note'&&S.score>old;
 if(record){store.best[S.key]=S.score;save()}
-app.innerHTML=`<h1>${over?'다시 도전해요':'완주 성공!'}</h1><div class="card">${over?'오답이 10개가 되었어요. 오답 복습을 하고 다시 도전해 보세요!':'끝까지 해낸 여러분, 대단해요!'}<br><br>점수 <b>${S.score}점</b><br>정답 ${S.right}개 · 오답 ${S.wrong}개 · 최고 ${S.max}콤보<br>${record?'🎉 내 최고 기록을 깼어요!':S.key!=='note'?'내 최고 기록: '+old+'점':''}</div>`;
-btn('처음부터 다시 풀기',()=>start(S.make,S.key,S.limit),'go');
+app.innerHTML=`<h1>${over?'다시 도전해요':'완주 성공!'}</h1><div class="card">${over?'오답이 10개가 되었어요. 오답 복습을 하고 다시 도전해 보세요!':'끝까지 해낸 여러분, 대단해요!'}<br><br>점수 <b>${S.score}점</b><br>정답 ${S.right}개 · 오답 ${S.wrong}개<br>${record?'🎉 내 최고 기록을 깼어요!':S.key!=='note'?'내 최고 기록: '+old+'점':''}</div>`;
+btn('처음부터 다시 풀기',()=>start(S.make,S.key,S.limit,S.tier),'go');
 if(store.notes.length)btn('오답 복습하기',()=>home(2),'go');
 btn('처음 화면으로',()=>home());
 }
